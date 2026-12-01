@@ -155,11 +155,12 @@ export default function NovoAgendamentoScreen({ navigation }) {
     return date.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
   };
 
-  // Todos os dias até o fim do mês atual (mínimo de 21 dias no fim do mês)
+  // Todos os dias até o fim do mês seguinte (mesmo período do agendamento online)
   const nextDays = [];
   const today = new Date();
-  const daysLeftInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1;
-  for (let i = 0; i < Math.max(daysLeftInMonth, 21); i++) {
+  const lastDay = new Date(today.getFullYear(), today.getMonth() + 2, 0);
+  const totalDays = Math.round((lastDay - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000) + 1;
+  for (let i = 0; i < totalDays; i++) {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
     nextDays.push(localISO(d));
