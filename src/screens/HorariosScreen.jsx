@@ -9,7 +9,7 @@ import { getDisabledSlots, setDisabledSlots } from '../database/settingsDb';
 import { showToast } from '../hooks/useToast';
 
 const START = 8 * 60;
-const END = 21 * 60;
+const END = 24 * 60;
 const STEP = 60;
 
 function generateAllSlots() {
