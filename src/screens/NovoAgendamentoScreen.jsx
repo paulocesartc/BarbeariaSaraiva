@@ -24,6 +24,10 @@ function formatTimeInput(raw) {
   return `${digits.slice(0, 2)}:${digits.slice(2)}`;
 }
 
+function localISO(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function isValidTime(t) {
   if (!/^\d{2}:\d{2}$/.test(t)) return false;
   const [h, m] = t.split(':').map(Number);
@@ -44,7 +48,7 @@ export default function NovoAgendamentoScreen({ navigation }) {
   const [horarioSelecionado, setHorarioSelecionado] = useState(null);
   const [customTime, setCustomTime] = useState('');
   const [slots, setSlots] = useState([]);
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(localISO(new Date()));
   const [precoCustom, setPrecoCustom] = useState('');
   const [searchCliente, setSearchCliente] = useState('');
   const [searchServico, setSearchServico] = useState('');
@@ -63,7 +67,7 @@ export default function NovoAgendamentoScreen({ navigation }) {
     setPrecoCustom('');
     setSearchCliente('');
     setSearchServico('');
-    setSelectedDate(new Date().toISOString().split('T')[0]);
+    setSelectedDate(localISO(new Date()));
   }
 
   useFocusEffect(
@@ -151,11 +155,14 @@ export default function NovoAgendamentoScreen({ navigation }) {
     return date.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
   };
 
+  // Todos os dias até o fim do mês atual (mínimo de 21 dias no fim do mês)
   const nextDays = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    nextDays.push(d.toISOString().split('T')[0]);
+  const today = new Date();
+  const daysLeftInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1;
+  for (let i = 0; i < Math.max(daysLeftInMonth, 21); i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    nextDays.push(localISO(d));
   }
 
   const renderStepIndicator = () => (

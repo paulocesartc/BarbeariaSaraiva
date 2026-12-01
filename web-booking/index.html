@@ -71,7 +71,11 @@
     .btn-month .mdi { font-size: 16px; }
 
     .month-cal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 20px; }
-    .month-cal-head { display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+    .month-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .month-cal-nav { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--gold); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+    .month-cal-nav:hover:not(:disabled) { border-color: var(--gold); }
+    .month-cal-nav:disabled { opacity: 0.25; cursor: not-allowed; }
+    .month-cal-day.today:not(.selected) { border-color: var(--gold); color: var(--gold); }
     .month-cal-title { font-size: 15px; font-weight: 700; color: var(--white); text-transform: capitalize; }
     .month-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
     .month-cal-weekday { text-align: center; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; padding-bottom: 4px; }
@@ -185,13 +189,15 @@
       <div class="date-header">
         <p class="section-title">Escolha a data</p>
         <button type="button" class="btn-month" id="btn-month" onclick="toggleMonthCalendar()">
-          <span class="mdi mdi-calendar-month"></span><span id="btn-month-label">Próximo mês</span>
+          <span class="mdi mdi-calendar-month"></span><span id="btn-month-label">Calendário</span>
         </button>
       </div>
       <div class="date-scroll" id="date-chips"></div>
       <div class="month-cal hidden" id="month-cal">
         <div class="month-cal-head">
+          <button type="button" class="month-cal-nav" id="month-cal-prev" onclick="changeCalMonth(-1)" aria-label="Mês anterior"><span class="mdi mdi-chevron-left"></span></button>
           <span class="month-cal-title" id="month-cal-title"></span>
+          <button type="button" class="month-cal-nav" id="month-cal-next" onclick="changeCalMonth(1)" aria-label="Próximo mês"><span class="mdi mdi-chevron-right"></span></button>
         </div>
         <div class="month-cal-grid" id="month-cal-grid"></div>
       </div>
@@ -411,7 +417,10 @@
     chips.innerHTML = '';
     const today = new Date();
     const dates = [];
-    for (let i = 0; i < 21; i++) {
+    // Todos os dias até o fim do mês atual (mínimo de 21 dias no fim do mês)
+    const daysLeftInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1;
+    const totalDays = Math.max(daysLeftInMonth, 21);
+    for (let i = 0; i < totalDays; i++) {
       const d = new Date(today);
       d.setDate(today.getDate() + i);
       dates.push(d);
@@ -443,16 +452,18 @@
   }
 
   // ─── Calendário mensal ────────────────────────────────────
-  // Mostra somente o mês seguinte ao atual
-  function nextMonthDate() {
+  // Navega entre o mês atual (0) e o mês seguinte (1)
+  const MAX_CAL_OFFSET = 1;
+  let calMonthOffset = 0;
+
+  function calMonthDate() {
     const today = new Date();
-    return new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    return new Date(today.getFullYear(), today.getMonth() + calMonthOffset, 1);
   }
 
   function updateMonthButtonLabel() {
     const isOpen = !document.getElementById('month-cal').classList.contains('hidden');
-    const nextMonth = nextMonthDate().toLocaleDateString('pt-BR', { month: 'long' });
-    document.getElementById('btn-month-label').textContent = isOpen ? 'Fechar' : nextMonth.charAt(0).toUpperCase() + nextMonth.slice(1);
+    document.getElementById('btn-month-label').textContent = isOpen ? 'Fechar' : 'Calendário';
     document.getElementById('btn-month').classList.toggle('active', isOpen);
   }
 
@@ -460,12 +471,26 @@
     const cal = document.getElementById('month-cal');
     const opening = cal.classList.contains('hidden');
     cal.classList.toggle('hidden', !opening);
-    if (opening) renderMonthCalendar();
+    if (opening) {
+      // Abre no mês da data escolhida
+      const today = new Date();
+      const sel = selectedDate ? new Date(selectedDate + 'T12:00:00') : today;
+      const diff = (sel.getFullYear() - today.getFullYear()) * 12 + sel.getMonth() - today.getMonth();
+      calMonthOffset = Math.min(Math.max(diff, 0), MAX_CAL_OFFSET);
+      renderMonthCalendar();
+    }
     updateMonthButtonLabel();
   }
 
+  function changeCalMonth(delta) {
+    calMonthOffset = Math.min(Math.max(calMonthOffset + delta, 0), MAX_CAL_OFFSET);
+    renderMonthCalendar();
+  }
+
   function renderMonthCalendar() {
-    const first = nextMonthDate();
+    const first = calMonthDate();
+    document.getElementById('month-cal-prev').disabled = calMonthOffset <= 0;
+    document.getElementById('month-cal-next').disabled = calMonthOffset >= MAX_CAL_OFFSET;
     const year = first.getFullYear(), month = first.getMonth();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const todayISO = localISO(new Date());
@@ -481,7 +506,7 @@
       const isPast = iso < todayISO;
       const isBlocked = !isPast && blockedDaysSet.has(iso);
       const cell = document.createElement('div');
-      cell.className = 'month-cal-day' + (isPast ? ' disabled' : '') + (isBlocked ? ' blocked' : '') + (iso === selectedDate ? ' selected' : '');
+      cell.className = 'month-cal-day' + (isPast ? ' disabled' : '') + (isBlocked ? ' blocked' : '') + (iso === todayISO ? ' today' : '') + (iso === selectedDate ? ' selected' : '');
       cell.textContent = day;
       if (!isPast && !isBlocked) {
         cell.onclick = () => {

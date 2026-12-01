@@ -28,10 +28,13 @@ function localISO(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function buildNext21Days() {
+// Todos os dias até o fim do mês atual (mínimo de 21 dias no fim do mês)
+function buildDays() {
   const days = [];
   const today = new Date();
-  for (let i = 0; i < 21; i++) {
+  const daysLeftInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1;
+  const totalDays = Math.max(daysLeftInMonth, 21);
+  for (let i = 0; i < totalDays; i++) {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
     days.push({
@@ -42,7 +45,7 @@ function buildNext21Days() {
   return days;
 }
 
-const DAYS = buildNext21Days();
+const DAYS = buildDays();
 
 export default function HorariosDiaScreen({ navigation }) {
   const insets = useSafeAreaInsets();
